@@ -18,7 +18,10 @@ export class RoutineController {
 
   @Post('')
   @UseGuards(JwtAuthGuard)
-  async create(@Request() req, @Body() body: { title: string }) {
+  async create(
+    @Request() req,
+    @Body() body: { title: string; schedules: { time: string }[] },
+  ) {
     const userId = req.user.userId;
 
     return this.routineService.create(userId, body);
