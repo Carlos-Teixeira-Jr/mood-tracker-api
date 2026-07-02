@@ -9,12 +9,21 @@ export class RoutineService {
     userId: string,
     data: {
       title: string;
+      schedules: { time: string }[];
     },
   ) {
     return this.prisma.routineItem.create({
       data: {
         userId,
         title: data.title,
+        schedules: {
+          create: data.schedules.map((schedule) => ({
+            time: schedule.time,
+          })),
+        },
+      },
+      include: {
+        schedules: true,
       },
     });
   }
@@ -24,6 +33,13 @@ export class RoutineService {
       where: {
         userId,
         active: true,
+      },
+      include: {
+        schedules: {
+          orderBy: {
+            time: 'asc',
+          },
+        },
       },
       orderBy: {
         createdAt: 'asc',
@@ -47,14 +63,44 @@ export class RoutineService {
       throw new NotFoundException('Item de rotina não encontrado.');
     }
 
-    return this.prisma.routineItem.update({
-      where: {
-        id,
-      },
-      data: {
-        ...(body.title !== undefined ? { title: body.title } : {}),
-        ...(body.active !== undefined ? { active: body.active } : {}),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      await tx.routineItem.update({
+        where: {
+          id,
+        },
+        data: {
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.active !== undefined ? { active: body.active } : {}),
+        },
+      });
+
+      if (body.schedules !== undefined) {
+        await tx.routineSchedule.deleteMany({
+          where: {
+            routineId: id,
+          },
+        });
+
+        await tx.routineSchedule.createMany({
+          data: body.schedules.map((schedule) => ({
+            routineId: id,
+            time: schedule.time,
+          })),
+        });
+      }
+
+      return tx.routineItem.findUnique({
+        where: {
+          id,
+        },
+        include: {
+          schedules: {
+            orderBy: {
+              time: 'asc',
+            },
+          },
+        },
+      });
     });
   }
 

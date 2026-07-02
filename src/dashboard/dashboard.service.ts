@@ -5,19 +5,6 @@ import { PrismaService } from 'src/prisma/prisma.service';
 class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private getPeriodDays(
-    startDate: Date | null,
-    todayDate: Date,
-    checkins: any[],
-  ) {
-    if (!startDate) {
-      return checkins.length || 1;
-    }
-
-    const diffMs = todayDate.getTime() - startDate.getTime();
-    return Math.floor(diffMs / 1000 / 60 / 60 / 24) + 1;
-  }
-
   private getStartDateByPeriod(todayDate: Date, period: string) {
     const startDate = new Date(todayDate);
 
@@ -43,9 +30,43 @@ class DashboardService {
     return startDate;
   }
 
+  private getPeriodDays(
+    startDate: Date | null,
+    todayDate: Date,
+    checkins: any[],
+  ) {
+    if (!startDate) {
+      return checkins.length || 1;
+    }
+
+    const diffMs = todayDate.getTime() - startDate.getTime();
+
+    return Math.floor(diffMs / 1000 / 60 / 60 / 24) + 1;
+  }
+
+  private getDateRange(startDate: Date, endDate: Date) {
+    const dates: Date[] = [];
+    const current = new Date(startDate);
+
+    while (current <= endDate) {
+      dates.push(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
+
+    return dates;
+  }
+
   private percentage(done: number, expected: number) {
     if (!expected) return null;
     return Number(((done / expected) * 100).toFixed(1));
+  }
+
+  private average(values: number[]) {
+    if (!values.length) return null;
+
+    return Number(
+      (values.reduce((sum, item) => sum + item, 0) / values.length).toFixed(1),
+    );
   }
 
   async getDashboard(userId: string, period = 'week') {
@@ -105,6 +126,10 @@ class DashboardService {
 
     const periodDays = this.getPeriodDays(startDate, todayDate, checkins);
 
+    const checkinsInPeriod = checkins.length;
+
+    const daysWithCheckin = checkinsInPeriod || 0;
+
     const medicationsTakenInPeriod = checkins.reduce(
       (sum, item) => sum + item.medicationLogs.length,
       0,
@@ -115,8 +140,33 @@ class DashboardService {
       0,
     );
 
-    const medicationsExpectedInPeriod = activeMedications * periodDays;
-    const routinesExpectedInPeriod = activeRoutines * periodDays;
+    /**
+     * Regra:
+     * expectativa de medicamentos e rotinas considera apenas os dias
+     * em que o usuário fez check-in.
+     */
+    const medicationsExpectedInPeriod = activeMedications * daysWithCheckin;
+    const routinesExpectedInPeriod = activeRoutines * daysWithCheckin;
+
+    /**
+     * Cobertura mostra quantos dias do período tiveram check-in.
+     */
+    const checkinCoverageRate = this.percentage(checkinsInPeriod, periodDays);
+
+    const checkinsByDate = new Map(
+      checkins.map((item) => [this.toDateString(item.date), item]),
+    );
+
+    /**
+     * Para week/month/day:
+     * monta todos os dias do período, inclusive dias sem check-in.
+     *
+     * Para all:
+     * usa apenas os dias que possuem check-in, pois não existe um início fixo.
+     */
+    const chartDates = startDate
+      ? this.getDateRange(startDate, todayDate)
+      : checkins.map((item) => item.date);
 
     return {
       today: {
@@ -133,7 +183,8 @@ class DashboardService {
         averageSleepHours: this.average(sleepValues),
 
         periodDays,
-        checkinsInPeriod: checkins.length,
+        checkinsInPeriod,
+        checkinCoverageRate,
 
         activeMedications,
         activeRoutines,
@@ -158,28 +209,33 @@ class DashboardService {
       },
 
       charts: {
-        moodLast7Days: checkins.map((item) => ({
-          date: this.toDateString(item.date),
-          score: item.mood?.score ?? null,
-          anxiety: item.mood?.anxiety ?? null,
-          energy: item.mood?.energy ?? null,
-          irritability: item.mood?.irritability ?? null,
-        })),
+        moodLast7Days: chartDates.map((date) => {
+          const dateString = this.toDateString(date);
+          const checkin = checkinsByDate.get(dateString);
 
-        sleepLast7Days: checkins.map((item) => ({
-          date: this.toDateString(item.date),
-          hours: item.sleep?.hours ?? null,
-          quality: item.sleep?.quality ?? null,
-        })),
+          return {
+            date: dateString,
+            hasCheckin: !!checkin,
+            score: checkin?.mood?.score ?? null,
+            anxiety: checkin?.mood?.anxiety ?? null,
+            energy: checkin?.mood?.energy ?? null,
+            irritability: checkin?.mood?.irritability ?? null,
+          };
+        }),
+
+        sleepLast7Days: chartDates.map((date) => {
+          const dateString = this.toDateString(date);
+          const checkin = checkinsByDate.get(dateString);
+
+          return {
+            date: dateString,
+            hasCheckin: !!checkin,
+            hours: checkin?.sleep?.hours ?? null,
+            quality: checkin?.sleep?.quality ?? null,
+          };
+        }),
       },
     };
-  }
-
-  private average(values: number[]) {
-    if (!values.length) return null;
-    return Number(
-      (values.reduce((sum, item) => sum + item, 0) / values.length).toFixed(1),
-    );
   }
 
   private getLocalDateString() {
