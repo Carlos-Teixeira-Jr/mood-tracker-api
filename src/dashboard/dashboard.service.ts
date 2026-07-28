@@ -9,16 +9,30 @@ class DashboardService {
     const startDate = new Date(todayDate);
 
     if (period === 'day') {
-      return todayDate;
+      return startDate;
     }
 
     if (period === 'week') {
-      startDate.setDate(startDate.getDate() - 6);
+      /**
+       * Considera segunda-feira como início da semana.
+       *
+       * getDay():
+       * domingo = 0
+       * segunda = 1
+       * ...
+       * sábado = 6
+       */
+      const dayOfWeek = startDate.getUTCDay();
+      const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+
+      startDate.setUTCDate(startDate.getUTCDate() - daysSinceMonday);
+
       return startDate;
     }
 
     if (period === 'month') {
-      startDate.setDate(startDate.getDate() - 29);
+      startDate.setUTCDate(1);
+
       return startDate;
     }
 
@@ -26,7 +40,12 @@ class DashboardService {
       return null;
     }
 
-    startDate.setDate(startDate.getDate() - 6);
+    // Fallback: semana atual
+    const dayOfWeek = startDate.getUTCDay();
+    const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+
+    startDate.setUTCDate(startDate.getUTCDate() - daysSinceMonday);
+
     return startDate;
   }
 
@@ -128,8 +147,6 @@ class DashboardService {
 
     const checkinsInPeriod = checkins.length;
 
-    const daysWithCheckin = checkinsInPeriod || 0;
-
     const medicationsTakenInPeriod = checkins.reduce(
       (sum, item) => sum + item.medicationLogs.length,
       0,
@@ -141,12 +158,15 @@ class DashboardService {
     );
 
     /**
-     * Regra:
-     * expectativa de medicamentos e rotinas considera apenas os dias
-     * em que o usuário fez check-in.
+     * A expectativa considera todos os dias decorridos entre
+     * o início do período e o dia atual.
+     *
+     * Dias futuros não entram no cálculo.
+     * Dias sem check-in entram como zero realizações.
      */
-    const medicationsExpectedInPeriod = activeMedications * daysWithCheckin;
-    const routinesExpectedInPeriod = activeRoutines * daysWithCheckin;
+    const medicationsExpectedInPeriod = activeMedications * periodDays;
+
+    const routinesExpectedInPeriod = activeRoutines * periodDays;
 
     /**
      * Cobertura mostra quantos dias do período tiveram check-in.
