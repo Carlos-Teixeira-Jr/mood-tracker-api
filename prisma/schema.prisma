@@ -9,166 +9,122 @@ datasource db {
 }
 
 model User {
-  id String @id @default(uuid())
-
+  id           String        @id @default(uuid())
   name         String
-  email        String @unique
+  email        String        @unique
   passwordHash String
-
-  isActive  Boolean   @default(true)
-  deletedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  checkins Checkin[]
-
-  medications Medication[]
-  routines    RoutineItem[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  isActive     Boolean       @default(true)
+  deletedAt    DateTime?
+  checkins     Checkin[]
+  medications  Medication[]
+  routines     RoutineItem[]
 }
 
 model Checkin {
-  id String @id @default(uuid())
-
-  userId String
-  date   DateTime
-
-  deletedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id])
-
-  mood           MoodEntry?
-  sleep          SleepEntry?
+  id             String          @id @default(uuid())
+  userId         String
+  date           DateTime
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+  user           User            @relation(fields: [userId], references: [id])
   medicationLogs MedicationLog[]
+  mood           MoodEntry?
   routineLogs    RoutineLog[]
+  sleep          SleepEntry?
 
   @@unique([userId, date], name: "userId_date")
   @@index([userId, date])
 }
 
 model Medication {
-  id String @id @default(uuid())
-
-  userId String
-
-  name   String
-  dosage String?
-
-  active    Boolean   @default(true)
+  id        String               @id @default(uuid())
+  userId    String
+  name      String
+  dosage    String?
+  active    Boolean              @default(true)
+  createdAt DateTime             @default(now())
   deletedAt DateTime?
-
-  createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id])
-
-  schedules MedicationSchedule[]
+  user      User                 @relation(fields: [userId], references: [id])
   logs      MedicationLog[]
+  schedules MedicationSchedule[]
 }
 
 model RoutineItem {
-  id String @id @default(uuid())
-
-  userId String
-
-  title String
-
-  active    Boolean   @default(true)
+  id        String            @id @default(uuid())
+  userId    String
+  title     String
+  active    Boolean           @default(true)
+  createdAt DateTime          @default(now())
   deletedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id])
-
-  schedules RoutineSchedule[]
+  updatedAt DateTime          @updatedAt
+  user      User              @relation(fields: [userId], references: [id])
   logs      RoutineLog[]
+  schedules RoutineSchedule[]
 }
 
 model RoutineSchedule {
-  id String @id @default(uuid())
-
+  id        String       @id @default(uuid())
   routineId String
-
-  time String
-
-  routine RoutineItem @relation(fields: [routineId], references: [id], onDelete: Cascade)
-
-  logs RoutineLog[]
+  time      String
+  logs      RoutineLog[]
+  routine   RoutineItem  @relation(fields: [routineId], references: [id], onDelete: Cascade)
 
   @@index([routineId])
 }
 
 model RoutineLog {
-  id String @id @default(uuid())
-
-  checkinId         String
+  id                String           @id @default(uuid())
   routineId         String
+  completedAt       DateTime         @default(now())
+  checkinId         String
   routineScheduleId String?
-
-  completedAt DateTime @default(now())
-
-  checkin         Checkin          @relation(fields: [checkinId], references: [id], onDelete: Cascade)
-  routine         RoutineItem      @relation(fields: [routineId], references: [id])
-  routineSchedule RoutineSchedule? @relation(fields: [routineScheduleId], references: [id])
+  checkin           Checkin          @relation(fields: [checkinId], references: [id], onDelete: Cascade)
+  routine           RoutineItem      @relation(fields: [routineId], references: [id])
+  routineSchedule   RoutineSchedule? @relation(fields: [routineScheduleId], references: [id])
 
   @@unique([checkinId, routineScheduleId])
   @@index([routineId])
 }
 
 model MoodEntry {
-  id String @id @default(uuid())
-
-  checkinId String @unique
-
+  id           String   @id @default(uuid())
   score        Int
   anxiety      Int?
   energy       Int?
   irritability Int?
-
-  notes String?
-
-  createdAt DateTime @default(now())
-
-  checkin Checkin @relation(fields: [checkinId], references: [id], onDelete: Cascade)
+  notes        String?
+  createdAt    DateTime @default(now())
+  checkinId    String   @unique
+  checkin      Checkin  @relation(fields: [checkinId], references: [id], onDelete: Cascade)
 }
 
 model SleepEntry {
-  id String @id @default(uuid())
-
-  checkinId String @unique
-
-  hours   Float
-  quality Int?
-  notes   String?
-
+  id        String   @id @default(uuid())
+  hours     Float
+  quality   Int?
+  notes     String?
   createdAt DateTime @default(now())
-
-  checkin Checkin @relation(fields: [checkinId], references: [id], onDelete: Cascade)
+  checkinId String   @unique
+  checkin   Checkin  @relation(fields: [checkinId], references: [id], onDelete: Cascade)
 }
 
 model MedicationSchedule {
-  id String @id @default(uuid())
-
+  id           String     @id @default(uuid())
   medicationId String
-
-  time String
-
-  medication Medication @relation(fields: [medicationId], references: [id])
+  time         String
+  medication   Medication @relation(fields: [medicationId], references: [id])
 }
 
 model MedicationLog {
-  id String @id @default(uuid())
-
-  checkinId    String
+  id           String     @id @default(uuid())
   medicationId String
-
-  takenAt DateTime @default(now())
-
-  checkin    Checkin    @relation(fields: [checkinId], references: [id], onDelete: Cascade)
-  medication Medication @relation(fields: [medicationId], references: [id])
+  takenAt      DateTime   @default(now())
+  checkinId    String
+  checkin      Checkin    @relation(fields: [checkinId], references: [id], onDelete: Cascade)
+  medication   Medication @relation(fields: [medicationId], references: [id])
 
   @@unique([checkinId, medicationId])
 }
