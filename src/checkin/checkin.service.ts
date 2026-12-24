@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 
@@ -5,12 +6,16 @@ import { PrismaService } from 'src/prisma/prisma.service';
 class CheckinService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(userId: string, body: any) {
+  async create(
+    userId: string,
+    body: any,
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
     const { date, mood, sleep, medications = [], routines = [] } = body;
 
     const checkinDate = new Date(`${date}T12:00:00.000Z`);
 
-    return this.prisma.checkin.upsert({
+    return db.checkin.upsert({
       where: {
         userId_date: {
           userId,

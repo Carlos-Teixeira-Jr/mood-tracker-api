@@ -1,0 +1,35 @@
+name: API
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://localhost:5432/validation
+      DIRECT_URL: postgresql://localhost:5432/validation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Prisma, ESLint, Jest and Nest build
+        run: npm run verify
+      - name: Apply migrations and test sync against disposable PostgreSQL
+        run: node test/offline.cjs
+      - name: Check deployment guard
+        run: node --test test/migrate-production.test.cjs

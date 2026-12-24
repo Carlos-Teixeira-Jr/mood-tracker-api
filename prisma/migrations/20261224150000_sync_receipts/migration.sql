@@ -1,0 +1,6 @@
+CREATE TABLE "SyncReceipt" (
+  "userId" TEXT NOT NULL,
+  "id" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY ("userId", "id")
+);

@@ -128,3 +128,11 @@ model MedicationLog {
 
   @@unique([checkinId, medicationId])
 }
+
+model SyncReceipt {
+  userId    String
+  id        String
+  createdAt DateTime @default(now())
+
+  @@id([userId, id])
+}

@@ -49,7 +49,6 @@ export class AuthService {
   }
 
   private generateToken(userId: string, email: string) {
-    console.log('SIGN SECRET =', process.env.JWT_SECRET);
     return {
       access_token: this.jwtService.sign({
         sub: userId,

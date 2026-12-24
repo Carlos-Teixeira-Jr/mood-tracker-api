@@ -1,3 +1,4 @@
+import { SyncController } from './sync.controller';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -25,7 +26,7 @@ import { ProfileModule } from './profile/profile.module';
     DashboardModule,
     ProfileModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, SyncController],
   providers: [AppService],
 })
 export class AppModule {}

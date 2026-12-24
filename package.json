@@ -20,7 +20,9 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "db:start": "docker compose up -d",
     "db:stop": "docker compose down",
-    "vercel-build": "prisma generate && nest build"
+    "lint:ci": "eslint src api --quiet",
+    "verify": "prisma validate && prisma generate && npm run lint:ci && npm test -- --runInBand && npm run build",
+    "vercel-build": "npm run verify && node scripts/migrate-production.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
